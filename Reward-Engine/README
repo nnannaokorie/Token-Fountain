@@ -1,0 +1,270 @@
+# Enhanced Time-Based Surprise Airdrop Smart Contract
+
+A comprehensive Clarity smart contract for managing time-based airdrop campaigns with dynamic surprise reward mechanisms on the Stacks blockchain.
+
+##  Features
+
+- **Time-Based Campaigns**: Schedule airdrops with specific start and end times
+- **Surprise Reward System**: Dynamic reward multipliers based on timing and participation
+- **Batch Participant Management**: Add up to 5 participants at once
+- **Comprehensive Access Control**: Role-based permissions for creators and contract owner
+- **Real-Time Campaign Monitoring**: Track participation rates and campaign statistics
+- **Emergency Controls**: Owner can withdraw funds and creators can manage campaigns
+- **Extensive Validation**: Input validation and error handling throughout
+
+##  Quick Start
+
+### Prerequisites
+
+- [Clarinet](https://github.com/hirosystems/clarinet) installed
+- Basic understanding of Clarity smart contracts
+- Stacks wallet for testing
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd airdrop-smart-contract
+```
+
+2. Initialize Clarinet project:
+```bash
+clarinet integrate
+```
+
+3. Check contract syntax:
+```bash
+clarinet check
+```
+
+4. Run tests:
+```bash
+clarinet test
+```
+
+##  Contract Overview
+
+### Core Components
+
+#### Constants
+- `CONTRACT-OWNER`: The contract deployer address
+- `ERROR-*`: Comprehensive error codes for different failure scenarios
+
+#### State Variables
+- `next-airdrop-identifier`: Tracks the next available campaign ID
+- `total-contract-balance`: Manages total contract token balance
+
+#### Data Maps
+- `airdrop-campaign-details`: Stores campaign information
+- `participant-claim-records`: Tracks user claims
+- `eligible-participant-list`: Manages participant eligibility
+
+##  Core Functions
+
+### Campaign Management
+
+#### `create-airdrop-campaign`
+Creates a new airdrop campaign with time-based parameters.
+
+```clarity
+(create-airdrop-campaign 
+  total-token-allocation 
+  campaign-start-time 
+  campaign-end-time 
+  maximum-participant-count 
+  surprise-reward-factor)
+```
+
+**Parameters:**
+- `total-token-allocation` (uint): Total tokens allocated for the campaign
+- `campaign-start-time` (uint): Campaign start block height
+- `campaign-end-time` (uint): Campaign end block height
+- `maximum-participant-count` (uint): Maximum number of participants
+- `surprise-reward-factor` (uint): Base surprise factor (1-100)
+
+**Returns:** `(ok campaign-id)` or error
+
+#### `add-eligible-participant-to-campaign`
+Adds a single participant to the eligibility list.
+
+```clarity
+(add-eligible-participant-to-campaign airdrop-identifier participant-address)
+```
+
+#### `add-multiple-eligible-participants`
+Adds up to 5 participants in a single transaction.
+
+```clarity
+(add-multiple-eligible-participants 
+  airdrop-identifier 
+  primary-participant 
+  secondary-participant 
+  tertiary-participant 
+  quaternary-participant 
+  quinary-participant)
+```
+
+### Token Claiming
+
+#### `claim-airdrop-tokens`
+Allows eligible participants to claim their tokens with surprise rewards.
+
+```clarity
+(claim-airdrop-tokens airdrop-identifier)
+```
+
+**Features:**
+- Validates eligibility and timing
+- Calculates dynamic surprise rewards
+- Prevents double claiming
+- Updates campaign statistics
+
+### Administrative Functions
+
+#### `deactivate-airdrop-campaign`
+Deactivates a campaign (creator only).
+
+```clarity
+(deactivate-airdrop-campaign airdrop-identifier)
+```
+
+#### `emergency-withdraw-funds`
+Emergency fund withdrawal (contract owner only).
+
+```clarity
+(emergency-withdraw-funds withdrawal-amount)
+```
+
+#### `update-campaign-surprise-factor`
+Updates surprise factor before campaign starts.
+
+```clarity
+(update-campaign-surprise-factor airdrop-identifier new-surprise-reward-factor)
+```
+
+#### `extend-campaign-duration`
+Extends campaign end time.
+
+```clarity
+(extend-campaign-duration airdrop-identifier new-campaign-end-time)
+```
+
+##  Read-Only Functions
+
+### Campaign Information
+- `get-airdrop-campaign-details`: Get complete campaign details
+- `get-comprehensive-campaign-statistics`: Get detailed campaign stats
+- `is-airdrop-campaign-active`: Check if campaign is currently active
+- `get-campaign-time-status`: Get campaign timing status
+- `get-remaining-participant-slots`: Get available participant slots
+
+### Participant Information
+- `check-participant-eligibility`: Check if user is eligible
+- `has-participant-claimed-tokens`: Check if user has claimed
+- `get-participant-claim-details`: Get user's claim information
+- `is-campaign-claimable-by-participant`: Check if user can claim now
+
+### Contract Information
+- `get-total-contract-balance`: Get current contract balance
+- `get-next-airdrop-identifier`: Get next available campaign ID
+- `get-contract-owner-address`: Get contract owner address
+- `get-total-campaigns-created`: Get total number of campaigns
+
+### Reward Estimation
+- `estimate-current-reward`: Estimate current reward amount
+
+##  Surprise Reward System
+
+The contract implements a dynamic surprise reward system that calculates multipliers based on:
+
+- **Time Factor**: Based on current block height
+- **Surprise Factor**: Campaign-specific configuration
+- **Participant Factor**: Based on current participation count
+
+**Formula:**
+```
+Multiplier = 50% + ((time_factor + surprise_factor + participant_factor) mod 100)
+Range: 50% - 150% of base reward
+```
+
+##  Security Features
+
+### Access Control
+- **Campaign Creator**: Can manage their own campaigns
+- **Contract Owner**: Can perform emergency operations
+- **Participants**: Can only claim if eligible
+
+### Validation
+- Input parameter validation
+- Time-based checks
+- Balance verification
+- Double-claim prevention
+- Eligibility verification
+
+### Error Handling
+Comprehensive error codes for all failure scenarios:
+- `ERROR-UNAUTHORIZED (100)`
+- `ERROR-AIRDROP-NOT-FOUND (101)`
+- `ERROR-AIRDROP-NOT-ACTIVE (102)`
+- `ERROR-ALREADY-CLAIMED (103)`
+- `ERROR-NOT-ELIGIBLE (104)`
+- `ERROR-INSUFFICIENT-BALANCE (105)`
+- `ERROR-AIRDROP-EXPIRED (106)`
+- `ERROR-INVALID-AMOUNT (107)`
+- `ERROR-INVALID-TIME (108)`
+- `ERROR-INVALID-PARTICIPANT (109)`
+
+##  Usage Examples
+
+### Creating a Campaign
+
+```clarity
+;; Create a campaign with 1000 tokens for 10 participants
+;; Starting in 100 blocks, ending in 1000 blocks
+;; With surprise factor of 75
+(contract-call? .airdrop-contract create-airdrop-campaign 
+  u1000 
+  (+ block-height u100) 
+  (+ block-height u1000) 
+  u10 
+  u75)
+```
+
+### Adding Participants
+
+```clarity
+;; Add a single participant
+(contract-call? .airdrop-contract add-eligible-participant-to-campaign 
+  u1 
+  'SP1ABC...XYZ)
+
+;; Add multiple participants
+(contract-call? .airdrop-contract add-multiple-eligible-participants 
+  u1 
+  'SP1ABC...XYZ 
+  (some 'SP2DEF...ABC) 
+  (some 'SP3GHI...DEF) 
+  none 
+  none)
+```
+
+### Claiming Tokens
+
+```clarity
+;; Claim tokens from campaign 1
+(contract-call? .airdrop-contract claim-airdrop-tokens u1)
+```
+
+### Checking Status
+
+```clarity
+;; Check campaign details
+(contract-call? .airdrop-contract get-airdrop-campaign-details u1)
+
+;; Check if eligible
+(contract-call? .airdrop-contract check-participant-eligibility u1 tx-sender)
+
+;; Estimate current reward
+(contract-call? .airdrop-contract estimate-current-reward u1)
+```
